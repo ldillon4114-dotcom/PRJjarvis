@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<script>try{if(Math.min(screen.width,screen.height)<768&&location.search.indexOf("desktop")<0)location.replace("phone.html"+location.search)}catch(e){}</script>
 <title>J.A.R.V.I.S.</title>
 <style>
 :root{--amber:#ff9a2e;--gold:#ffc46b;--bronze:#c98545;--line:rgba(255,154,46,.4);--panel:rgba(255,140,20,.05);--txt:#ffd9a8}
@@ -108,6 +109,9 @@ body{user-select:none}
 #toast{position:fixed;left:50%;bottom:70px;transform:translateX(-50%);background:rgba(20,10,0,.94);border:1px solid var(--line);color:var(--gold);font-size:11px;letter-spacing:.08em;padding:8px 14px;border-radius:20px;z-index:60;opacity:0;transition:.3s;pointer-events:none;max-width:90vw;text-align:center}
 #toast.on{opacity:1}
 select,input[type=range]{accent-color:var(--amber)}
+.pill{font-size:8px;letter-spacing:.12em;padding:2px 8px;border-radius:9px;border:1px solid var(--line);color:var(--gold);text-align:center;white-space:nowrap}
+.pill.on{background:rgba(80,220,140,.14);border-color:rgba(125,255,176,.4);color:#7dffb0}
+.pill.off{background:rgba(255,90,40,.08);border-color:rgba(255,120,80,.35);color:#ffb09a}
 ::-webkit-scrollbar{width:4px}::-webkit-scrollbar-thumb{background:rgba(255,154,46,.35);border-radius:2px}
 </style>
 </head>
