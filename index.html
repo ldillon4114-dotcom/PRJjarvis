@@ -126,6 +126,7 @@ select,input[type=range]{accent-color:var(--amber)}
    <button class="nbtn" id="nMem" title="memory"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M9 9h6v6H9z"/></svg></button>
    <button class="nbtn" id="nSet" title="configuration"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M19.1 4.9L17 7M7 17l-2.1 2.1"/></svg></button>
   </div>
+  <div style="display:flex;flex-direction:column;gap:4px"><span id="netpill" class="pill off">OFFLINE</span><span id="aipill" class="pill off">AI OFF</span></div>
   <div id="tstat">
    <div><div class="st1">AI STATUS</div><div class="st2" id="aiStat">OFFLINE</div><div class="st3" id="aiSub">awaiting keys</div></div>
    <div><div class st1"1">SYSTEM STATUS</div><div class="st2" id="sysStat">NOMINAL</div><div class="st3" id="sysSub">initializing</div></div>
@@ -139,6 +140,7 @@ select,input[type=range]{accent-color:var(--amber)}
     <div class="row"><span>STORAGE<span class="tag">device</span></span><b id="sSto">--</b></div><div class="bar"><i id="bSto"></i></div>
     <div class="row"><span>BATTERY<span class="tag">device</span></span><b id="sBat">--</b></div>
     <div class="row"><span>CORES<span class="tag">device</span></span><b id="sCores">--</b></div>
+    <div class="row"><span>CONV MODE</span><b id="sConv">OFF</b></div>
    </div>
    <div class="panel"><div class="ptitle">Performance</div>
     <div style="display:flex;gap:10px;align-items:center">
@@ -197,6 +199,7 @@ select,input[type=range]{accent-color:var(--amber)}
     <div class="row"><span>TYPE</span><b id="nType">--</b></div>
     <div class="row"><span>DOWNLINK</span><b id="nDown">--</b></div>
     <div class="row"><span>PING<span class="tag">measured</span></span><b id="nPing">--</b></div>
+    <div class="row"><span>API CALLS</span><b id="sCalls">0</b></div>
    </div>
    <div class="panel"><div class="ptitle">Tasks</div><div id="taskList" style="font-size:10px;line-height:1.7"></div></div>
    <div class="panel"><div class="ptitle">Communications</div>
@@ -205,7 +208,11 @@ select,input[type=range]{accent-color:var(--amber)}
     <div class="row"><span>SMART DEVICES</span><b>PHASE 9</b></div>
     <div class="fnote" style="margin-top:4px">device control arrives with the mac bridge build</div>
    </div>
+   <div class="panel"><div class="ptitle">Notifications</div><div id="notifs" style="font-size:10px;line-height:1.6;max-height:96px;overflow-y:auto"></div></div>
    <div class="panel"><div class="ptitle">Security Status</div>
+    <div class="row"><span>AI KEY</span><b id="sKey1">--</b></div>
+    <div class="row"><span>VOICE KEY</span><b id="sKey2">--</b></div>
+    <div class="row"><span>MIC</span><b id="sMic">IDLE</b></div>
     <div style="text-align:center;padding:4px 0"><b id="secStat" style="font-size:13px;color:#7dffb0;letter-spacing:.15em">SECURE</b><div style="font-size:8px;letter-spacing:.14em;color:var(--bronze);margin-top:2px" id="secSub">keys on device only</div></div>
    </div>
   </div>
@@ -258,7 +265,7 @@ function task(i,s){TASKS[i].s=s;renderTasks()}
 function renderTasks(){var h='';for(var i=0;i<TASKS.length;i++){var t=TASKS[i];var c=t.s=='ok'?'#7dffb0':(t.s=='fail'?'#ff8d7d':'var(--gold)');var lab=t.s=='ok'?'COMPLETE':(t.s=='fail'?'FAILED':t.s);h+='<div style="display:flex;justify-content:space-between"><span style="color:rgba(255,217,168,.8)">'+t.n+'</span><b style="color:'+c+'">'+lab+'</b></div>'}$('taskList').innerHTML=h}
 function toast(t){var e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(function(){e.classList.remove('on')},2600)}
 function log(t){var e=$('log');e.textContent=t.toUpperCase()}
-function notif(t){var d=document.createElement('div');d.style.borderBottom='1px dashed rgba(255,154,46,.15)';d.style.padding='3px 0';d.textContent=t;var n=$('notifs');n.insertBefore(d,n.firstChild);while(n.childNodes.length>8)n.removeChild(n.lastChild)}
+function notif(t){if(!$('notifs'))return;var d=document.createElement('div');d.style.borderBottom='1px dashed rgba(255,154,46,.15)';d.style.padding='3px 0';d.textContent=t;var n=$('notifs');n.insertBefore(d,n.firstChild);while(n.childNodes.length>8)n.removeChild(n.lastChild)}
 function fmtBytes(b){if(b<1024)return b+' B';if(b<1048576)return(b/1024).toFixed(1)+' KB';return(b/1048576).toFixed(2)+' MB'}
 function now(){return new Date()}
 function two(n){return(n<10?'0':'')+n}
@@ -354,7 +361,7 @@ function updStats(){try{if(navigator.deviceMemory){$('sRam').textContent=navigat
  if(navigator.storage&&navigator.storage.estimate){navigator.storage.estimate().then(function(e){if(e&&e.quota){var used=e.usage/e.quota*100;$('sSto').textContent=fmtBytes(e.usage)+' / '+fmtBytes(e.quota);$('bSto').style.width=Math.min(100,used)+'%'}}).catch(function(){$('sSto').textContent='N/A'})}else{$('sSto').textContent='N/A'}
  try{if(navigator.getBattery){navigator.getBattery().then(function(b){var f=function(){$('sBat').textContent=Math.round(b.level*100)+'%'+(b.charging?' CHARGING':'')};f();b.addEventListener('levelchange',f);b.addEventListener('chargingchange',f)})}else{$('sBat').textContent='N/A'}}catch(e){$('sBat').textContent='N/A'}
  var conn=navigator.connection||navigator.mozConnection||navigator.webkitConnection;$('nType').textContent=conn&&conn.effectiveType?conn.effectiveType.toUpperCase():'N/A';$('nDown').textContent=conn&&conn.downlink?conn.downlink+' MBPS EST':'N/A';netUpd()}
-function netUpd(){var on=navigator.onLine;$('nStat').textContent=on?'CONNECTED':'OFFLINE';$('netpill').textContent=on?'ONLINE':'OFFLINE';$('netpill').className='pill '+(on?'on':'off');if(!on){orbSet('off');$('aiStat').textContent='OFFLINE'}else if(S.groq){orbSet('idle');$('aiStat').textContent='ONLINE'}}
+function netUpd(){var on=navigator.onLine;var ns=$('nStat'),np=$('netpill'),as=$('aiStat');if(ns)ns.textContent=on?'CONNECTED':'OFFLINE';if(np){np.textContent=on?'ONLINE':'OFFLINE';np.className='pill '+(on?'on':'off')}if(as)as.textContent=!on?'OFFLINE':(S.groq?'ONLINE':'OFFLINE');if(!on){orbSet('off')}else if(S.groq){orbSet('idle')}}
 function pingTest(){if(!navigator.onLine){$('nPing').textContent='OFFLINE';return}var t0=performance.now();fetch('https://www.gstatic.com/generate_204',{mode:'no-cors',cache:'no-store'}).then(function(){$('nPing').textContent=Math.round(performance.now()-t0)+' MS'}).catch(function(){$('nPing').textContent='BLOCKED'})}
 /* world map */
 function drawMap(){var cv=$('mapc');if(!cv)return;var dpr=Math.min(window.devicePixelRatio||1,2);var r=cv.getBoundingClientRect();cv.width=r.width*dpr;cv.height=110*dpr;var c=cv.getContext('2d');var W=cv.width,H=cv.height;c.clearRect(0,0,W,H);
@@ -368,7 +375,7 @@ function loadWeather(){if(!S.geo)return;$('eLoc').textContent='live - open-meteo
 function askGeo(){if(!navigator.geolocation){toast('No location on this device');return}$('eLoc').textContent='asking device...';navigator.geolocation.getCurrentPosition(function(p){S.geo={lat:p.coords.latitude.toFixed(3),lon:p.coords.longitude.toFixed(3)};LSset('jv_geo',S.geo);loadWeather()},function(){task(3,'denied');$('eLoc').textContent='location denied - panel stays offline'}, {timeout:8000})}
 /* ---------- boot ---------- */
 function mask(k){return k?k.slice(0,4)+'...'+k.slice(-4):'NOT SET'}
-function setKeyUi(){$('cGroq').textContent=mask(S.groq);$('cVoice').textContent=mask(S.voice);$('sKey1').textContent=S.groq?'MASKED':'--';$('sKey2').textContent=S.voice?'MASKED':'--';$('bMute').textContent=S.tts?'VOICE ON':'VOICE OFF';$('dMode').textContent='CONV: '+(S.conv?'ON':'OFF')}
+function setKeyUi(){var g=$('cGroq'),v=$('cVoice');if(!g)return;g.textContent=mask(S.groq);v.textContent=mask(S.voice);var k1=$('sKey1'),k2=$('sKey2');if(k1)k1.textContent=S.groq?'MASKED':'--';if(k2)k2.textContent=S.voice?'MASKED':'--';var mu=$('dMute');if(mu)mu.textContent=S.tts?'VOICE ON':'VOICE OFF';var dm=$('dMode');if(dm)dm.textContent='CONV: '+(S.conv?'ON':'OFF');var sc=$('sConv');if(sc)sc.textContent=S.conv?'ON':'OFF'}
 function bootMini(cv){orbInit(cv);orbSize(cv);orbSet('idle');(function lp(){orbDraw();if(document.getElementById('boot').style.display!='none')requestAnimationFrame(lp)})()}
 async function tryKeys(k1,k2,quiet){var msgs=[];
  if(k1){var okg=false;try{var r=await fetch('https://api.groq.com/openai/v1/models',{headers:{'Authorization':'Bearer '+k1}});okg=r.ok;if(okg){S.groq=k1;LSset('jv_groq',k1);await groqModels(true);task(0,'ok')}else msgs.push('Groq key rejected (http '+r.status+')')}catch(e){msgs.push('Groq unreachable')}}
@@ -376,7 +383,7 @@ async function tryKeys(k1,k2,quiet){var msgs=[];
  setKeyUi();refreshAI();
  if(msgs.length&&!quiet)throw new Error(msgs.join(' | '));
  return{ok:msgs.length==0,msgs:msgs}}
-function refreshAI(){var on=!!S.groq&&navigator.onLine;$('aipill').textContent=on?'AI ON':'AI OFF';$('aipill').className='pill '+(on?'on':'off');$('aiStat').textContent=on?'ONLINE':'OFFLINE';$('aiSub').textContent=on?(S.model||'model pending'):'awaiting keys';$('cNet').textContent=on?'ONLINE':'OFFLINE';$('cSpeech').textContent=S.voice?'READY':'FALLBACK';$('cListen').textContent='TAP MIC';$('cModel').textContent=S.model;$('cModelS').textContent=S.model;if(S.groq)task(0,'ok');if(S.voice)task(1,'ok');sysStat()}
+function refreshAI(){var on=!!S.groq&&navigator.onLine;var ap=$('aipill');if(ap){ap.textContent=on?'AI ON':'AI OFF';ap.className='pill '+(on?'on':'off')};$('aiStat').textContent=on?'ONLINE':'OFFLINE';$('aiSub').textContent=on?(S.model||'model pending'):'awaiting keys';$('cNet').textContent=on?'ONLINE':'OFFLINE';$('cSpeech').textContent=S.voice?'READY':'FALLBACK';$('cListen').textContent='TAP MIC';$('cModel').textContent=S.model;$('cModelS').textContent=S.model;if(S.groq)task(0,'ok');if(S.voice)task(1,'ok');sysStat()}
 function sysStat(){var ok=!!S.groq;var subs=[];if(!ok)subs.push('no brain key');if(!navigator.onLine)subs.push('no network');$('sysStat').textContent=subs.length?'DEGRADED':'NOMINAL';$('sysStat').style.color=subs.length?'#ff9d8d':'var(--gold)';$('sysSub').textContent=subs.length?subs[0]:'all systems nominal'}
 function enterDash(){$('boot').style.display='none';$('dash').style.display='grid';orbInit($('orb'));orbSize($('orb'));window.addEventListener('resize',function(){orbSize($('orb'));drawMap()});orbSet(S.groq?'idle':'off');waveInit();updClock();setInterval(updClock,1000);updStats();setInterval(updStats,8000);cpuProbe();pingTest();setInterval(pingTest,30000);renderTasks();setKeyUi();refreshAI();drawApps();S.geo=LSget('jv_geo',null);if(S.geo)loadWeather();drawMap();var n=S.mem.long.length+S.mem.proj.length;$('cMem').textContent=n+' ENTRIES';task(4,n+' entries');renderHist();if(S.conv)convMode(true,true);notif('System initialized');log('all systems nominal')}
 function renderHist(){for(var i=Math.max(0,S.hist.length-10);i<S.hist.length;i++){addMsg(S.hist[i].r,S.hist[i].t)}}
@@ -395,7 +402,6 @@ $('bEnd').onclick=function(){convMode(false,true);closeConv();stopListen();stopV
 $('bStop').onclick=function(){stopVoice();stopListen();$('vstat').textContent='STATUS: STANDBY';orbSet('idle')};
 $('dMode').onclick=function(){convMode(!S.conv)};
 $('dMute').onclick=function(){S.tts=!S.tts;LSset('jv_tts',S.tts);$('dMute').textContent=S.tts?'VOICE ON':'VOICE OFF';if(!S.tts)stopVoice()};
-$('nMem').onclick=$('qMem2').onclick=$('bMem2')?null:null;
 $('nMem').onclick=$('qMem2').onclick=function(){renderMem();$('shMem').classList.add('on')};
 $('bMemClose').onclick=function(){$('shMem').classList.remove('on')};
 $('mtLong').onclick=function(){memTab='long';tabSel(this)};$('mtProj').onclick=function(){memTab='proj';tabSel(this)};$('mtTemp').onclick=function(){memTab='temp';tabSel(this)};
