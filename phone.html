@@ -61,7 +61,7 @@ body{user-select:none}
 .msg .who{display:block;font-size:8px;letter-spacing:.25em;color:var(--bronze);margin-bottom:3px}
 .msg.you{align-self:flex-end;border-color:rgba(255,196,107,.5);background:rgba(255,170,60,.07)}
 .inrow{display:flex;gap:6px;padding:8px;border-top:1px solid var(--line);padding-bottom:calc(8px + env(safe-area-inset-bottom))}
-.inrow input{flex:1;background:rgba(255,140,20,.06);border:1px solid var(--line);border-radius:4px;color:var(--txt);padding:11px 12px;font-size:15px;outline:none}
+.inrow input{flex:1;background:rgba(255,140,20,.06);border:1px solid var(--line);border-radius:4px;color:var(--txt);padding:11px 12px;font-size:16px;outline:none}
 .inrow input:focus{border-color:var(--amber);box-shadow:0 0 10px rgba(255,154,46,.25)}
 #bot{grid-row:3;display:flex;align-items:center;gap:6px;padding:5px 8px calc(5px + env(safe-area-inset-bottom));border-top:1px solid var(--line);font-size:8px;color:rgba(255,196,107,.8);overflow:hidden}
 #log{overflow:hidden;text-overflow:ellipsis;flex:1;white-space:nowrap}
@@ -80,7 +80,7 @@ body{user-select:none}
 #bs{font-size:8px;letter-spacing:.22em;color:var(--bronze);margin-bottom:12px}
 .field{margin:9px 0;text-align:left}
 .field label{display:block;font-size:9px;letter-spacing:.2em;color:var(--gold);margin-bottom:4px}
-.field input{width:100%;background:rgba(255,140,20,.06);border:1px solid var(--line);border-radius:4px;color:var(--txt);padding:11px;font-size:13px;outline:none}
+.field input{width:100%;background:rgba(255,140,20,.06);border:1px solid var(--line);border-radius:4px;color:var(--txt);padding:11px;font-size:16px;outline:none}
 .field input:focus{border-color:var(--amber)}
 .fnote{font-size:9px;color:rgba(255,196,107,.55);margin-top:3px;text-align:left}
 #bmsg{min-height:28px;font-size:10px;letter-spacing:.1em;margin-top:8px;color:#7dffb0}
@@ -233,7 +233,7 @@ select,input[type=range]{accent-color:var(--amber)}
  <div class="row"><span>ACTIVE MODEL</span><b id="cModelS">--</b></div>
  <div class="field" style="margin-top:10px"><label>REPLACE GROQ KEY</label><input id="nk1" type="password" placeholder="paste new key" autocomplete="off"></div>
  <div class="field"><label>REPLACE VOICE KEY</label><input id="nk2" type="password" placeholder="paste new key" autocomplete="off"></div>
- <div class="row"><span>VOICE</span><b><select id="selVoice" style="background:#140a02;color:var(--gold);border:1px solid var(--line);border-radius:4px;font-size:10px;padding:3px;max-width:170px"></select></b></div>
+ <div class="row"><span>VOICE</span><b><select id="selVoice" style="background:#140a02;color:var(--gold);border:1px solid var(--line);border-radius:4px;font-size:16px!important;padding:3px;max-width:170px"></select></b></div>
  <div class="row"><span>SPEAKING SPEED</span><b><input id="inSpeed" type="range" min="0.7" max="1.2" step="0.05" style="width:110px"></b></div>
  <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap"><button class="btn pri" id="bSave">SAVE + TEST</button><button class="btn" id="bSetClose">CLOSE</button><button class="btn warn" id="bWipe">ERASE EVERYTHING</button></div>
  <div id="smsg" style="font-size:10px;margin-top:8px;color:#7dffb0"></div></div></div>
@@ -370,7 +370,7 @@ async function tryKeys(k1,k2,quiet){var msgs=[];
  if(k1){var okg=false;try{var r=await fetch('https://api.groq.com/openai/v1/models',{headers:{'Authorization':'Bearer '+k1}});okg=r.ok;if(okg){S.groq=k1;LSset('jv_groq',k1);await groqModels(true);task(0,'ok')}else msgs.push('Groq key rejected (http '+r.status+')')}catch(e){msgs.push('Groq unreachable')}}
  if(k2){var okv=false;try{var r2=await fetch('https://api.elevenlabs.io/v1/user',{headers:{'xi-api-key':k2}});okv=r2.ok;if(okv){S.voice=k2;LSset('jv_voice',k2);task(1,'ok')}else msgs.push('Voice key rejected (http '+r2.status+')')}catch(e){msgs.push('Voice service unreachable')}}
  setKeyUi();refreshAI();
- if(msgs.length&&!quiet)throw new Error(msgs.join(' | '));
+ if(msgs.length&&!quiet&&!(S.groq||S.voice))throw new Error(msgs.join(' | '));
  return{ok:msgs.length==0,msgs:msgs}}
 function refreshAI(){var on=!!S.groq&&navigator.onLine;var ap=$('aipill');if(ap){ap.textContent=on?'AI ON':'AI OFF';ap.className='pill '+(on?'on':'off')};$('aiStat').textContent=on?'ONLINE':'OFFLINE';$('aiSub').textContent=on?(S.model||'model pending'):'awaiting keys';$('cNet').textContent=on?'ONLINE':'OFFLINE';$('cSpeech').textContent=S.voice?'READY':'FALLBACK';$('cListen').textContent='TAP MIC';$('cModel').textContent=S.model;$('cModelS').textContent=S.model;if(S.groq)task(0,'ok');if(S.voice)task(1,'ok');sysStat()}
 function sysStat(){var ok=!!S.groq;var subs=[];if(!ok)subs.push('no brain key');if(!navigator.onLine)subs.push('no network');$('sysStat').textContent=subs.length?'DEGRADED':'NOMINAL';$('sysStat').style.color=subs.length?'#ff9d8d':'var(--gold)';$('sysSub').textContent=subs.length?subs[0]:'all systems nominal'}
@@ -381,7 +381,7 @@ function convMode(on,silent){S.conv=on;LSset('jv_conv',on);$('dMode').textConten
 /* ---------- wire up ---------- */
 window.addEventListener('error',function(){orbSet('error');setTimeout(function(){if(S.state!='off')orbSet('idle')},2500)});
 document.addEventListener('visibilitychange',function(){if(document.hidden)stopListen()});
-$('bGo').onclick=async function(){var k1=$('k1').value.trim(),k2=$('k2').value.trim();var m=$('bmsg');m.className='';m.textContent='verifying keys...';try{await tryKeys(k1,k2,false);m.textContent='link established.';setTimeout(enterDash,500)}catch(e){m.className='err';m.textContent=String(e.message||e)}};
+$('bGo').onclick=async function(){var k1=$('k1').value.trim(),k2=$('k2').value.trim();var m=$('bmsg');m.className='';m.style.color='';m.textContent='verifying keys...';try{var r=await tryKeys(k1,k2,false);if(r.ok){m.textContent='link established.';setTimeout(enterDash,500)}else{m.style.color='#ffc46b';m.textContent=r.msgs.join(' | ')+' - entering anyway (voice falls back to the device voice)';setTimeout(enterDash,1400)}}catch(e){m.className='err';m.style.color='';m.textContent=String(e.message||e)}};
 $('bSkip').onclick=function(){setKeyUi();enterDash()};
 $('mic').onclick=function(){if(S.listen){stopListen()}else{stopVoice();startListen()}};
 $('bSend').onclick=function(){var v=$('inp').value;$('inp').value='';send(v)};
@@ -397,7 +397,7 @@ $('mtLong').onclick=function(){memTab='long';tabSel(this)};$('mtProj').onclick=f
 function tabSel(b){var bs=document.querySelectorAll('.tabbar .btn');for(var i=0;i<bs.length;i++)bs[i].classList.remove('on');b.classList.add('on');renderMem()}
 $('nSet').onclick=async function(){$('shSet').classList.add('on');setKeyUi();var vs=await elVoices();var sel=$('selVoice');sel.innerHTML='';if(vs.length){for(var i=0;i<vs.length;i++){var o=document.createElement('option');o.value=vs[i].voice_id;o.textContent=vs[i].name;sel.appendChild(o)}sel.value=S.vid}else{var o2=document.createElement('option');o2.value=S.vid;o2.textContent='DEFAULT VOICE';sel.appendChild(o2)}$('inSpeed').value=S.speed};
 $('bSetClose').onclick=function(){$('shSet').classList.remove('on')};
-$('bSave').onclick=async function(){var m=$('smsg');m.style.color='#7dffb0';m.textContent='testing...';try{await tryKeys($('nk1').value.trim(),$('nk2').value.trim(),false);$('nk1').value='';$('nk2').value='';m.textContent='both links verified. saved on this device.';var vs=await elVoices();if(vs.length){var sel=$('selVoice');sel.innerHTML='';for(var i=0;i<vs.length;i++){var o=document.createElement('option');o.value=vs[i].voice_id;o.textContent=vs[i].name;sel.appendChild(o)}sel.value=S.vid}}catch(e){m.style.color='#ff8d7d';m.textContent=String(e.message||e)}};
+$('bSave').onclick=async function(){var m=$('smsg');m.style.color='#7dffb0';m.textContent='testing...';try{var r=await tryKeys($('nk1').value.trim(),$('nk2').value.trim(),false);$('nk1').value='';$('nk2').value='';m.textContent=r.ok?'both links verified. saved on this device.':(r.msgs.join(' | ')+' - kept the working link, the rejected key was not saved');var vs=await elVoices();if(vs.length){var sel=$('selVoice');sel.innerHTML='';for(var i=0;i<vs.length;i++){var o=document.createElement('option');o.value=vs[i].voice_id;o.textContent=vs[i].name;sel.appendChild(o)}sel.value=S.vid}}catch(e){m.style.color='#ff8d7d';m.textContent=String(e.message||e)}};
 $('inSpeed').oninput=function(){S.speed=parseFloat(this.value);LSset('jv_speed',S.speed)};
 $('selVoice').onchange=function(){S.vid=this.value;LSset('jv_vid',S.vid);notif('VOICE SET')};
 $('bWipe').onclick=function(){if(this.dataset.armed=='1'){['jv_groq','jv_voice','jv_models','jv_model','jv_vid','jv_speed','jv_tts','jv_conv','jv_hist','jv_mem','jv_geo'].forEach(LSdel);S.groq='';S.voice='';S.hist=[];S.mem={long:[],proj:[],temp:[]};location.reload()}else{this.dataset.armed='1';this.textContent='TAP AGAIN TO ERASE';setTimeout(function(){this.dataset.armed='';this.textContent='ERASE EVERYTHING'}.bind(this),3000)}};
